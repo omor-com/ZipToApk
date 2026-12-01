@@ -1,0 +1,15 @@
+{
+  "name": "androidforge",
+  "version": "1.0.0",
+  "description": "Upload an Android source ZIP, run a GitHub Actions build, get an APK back.",
+  "main": "server.js",
+  "scripts": {
+    "dev": "node server.js",
+    "build": "node --check server.js",
+    "start": "node server.js",
+    "lint": "node --check server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2"
+  }
+}

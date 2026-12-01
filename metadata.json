@@ -1,0 +1,5 @@
+{
+  "name": "ZipToApk",
+  "description": "Upload an Android source ZIP, run a GitHub Actions build, get an APK back.",
+  "requestFramePermissions": []
+}

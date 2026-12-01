@@ -1,0 +1,1324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ZipToApk — Universal Android APK Builder</title>
+  <meta name="description" content="Upload an Android source ZIP, run a GitHub Actions build, get an APK back." />
+  <meta property="og:title" content="ZipToApk — Universal Android APK Builder" />
+  <meta property="og:description" content="Upload an Android source ZIP, run a GitHub Actions build, get an APK back." />
+  <link rel="icon" type="image/png" href="assets/aistudio/ZipToApk_logo_29a5c41b.png" />
+  <link rel="apple-touch-icon" href="assets/aistudio/ZipToApk_logo_29a5c41b.png" />
+  <style>
+    :root {
+      --bg: #0d1117;
+      --panel: #161b22;
+      --panel-2: #1c2330;
+      --border: #30363d;
+      --border-strong: #586069;
+      --text: #e6edf3;
+      --text-dim: #8b949e;
+      --accent: #ff7a00;
+      --accent-2: #ffb454;
+      --ok: #3fb950;
+      --err: #f85149;
+      --warn: #d29922;
+      --code: #f0f6fc;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+      background: var(--bg); color: var(--text); line-height: 1.5;
+      min-height: 100vh;
+    }
+    header {
+      background: linear-gradient(135deg, #161b22 0%, #1c2330 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 28px 24px; text-align: center;
+      position: relative;
+    }
+    .header-inner {
+      max-width: 920px; margin: 0 auto; position: relative;
+    }
+    .lang-switcher {
+      position: absolute; top: 0; right: 0;
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .lang-switcher label {
+      margin: 0; font-size: 12px; color: var(--text-dim); white-space: nowrap;
+    }
+    .lang-switcher select {
+      width: auto; min-width: 108px; padding: 6px 10px; font-size: 13px;
+      background: var(--bg); color: var(--text);
+      border: 1px solid var(--border-strong); border-radius: 6px;
+      cursor: pointer;
+    }
+    @media (max-width: 640px) {
+      .lang-switcher {
+        position: static; justify-content: center; margin-bottom: 14px;
+      }
+    }
+    header h1 {
+      margin: 0 0 6px; font-size: 32px; font-weight: 700;
+      color: var(--accent); letter-spacing: -0.5px;
+      display: inline-flex; align-items: center; justify-content: center; gap: 12px;
+    }
+    header h1 .brand-logo {
+      width: 40px; height: 40px; aspect-ratio: 1 / 1;
+      object-fit: contain; display: block; flex-shrink: 0;
+    }
+    header p { margin: 0; color: var(--text-dim); font-size: 14px; }
+    main { max-width: 920px; margin: 0 auto; padding: 32px 20px 80px; }
+    .card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+      padding: 24px; margin-bottom: 20px;
+    }
+    .card h2 {
+      margin: 0 0 16px; font-size: 18px; font-weight: 600; color: var(--text);
+      border-bottom: 1px solid var(--border); padding-bottom: 12px;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .card h2 .step-num {
+      background: var(--accent); color: #1c0a00;
+      width: 26px; height: 26px; border-radius: 50%;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 13px; font-weight: 800; flex-shrink: 0;
+    }
+    label { display: block; font-size: 13px; color: var(--text-dim); margin-bottom: 6px; font-weight: 500; }
+    input[type="text"], input[type="password"], select, .file-drop {
+      width: 100%; padding: 10px 12px; background: var(--bg); color: var(--text);
+      border: 1px solid var(--border-strong); border-radius: 6px; font-size: 14px;
+      font-family: inherit; outline: none; transition: border-color .15s;
+    }
+    input:focus, select:focus { border-color: var(--accent); }
+    .file-drop {
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+      cursor: pointer; min-height: 80px; border-style: dashed;
+      text-align: center; color: var(--text-dim);
+    }
+    .file-drop:hover { border-color: var(--accent); color: var(--text); }
+    .file-drop.has-file { border-style: solid; color: var(--ok); border-color: var(--ok); }
+    .file-drop input { display: none; }
+    .row { margin-bottom: 16px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    @media (max-width: 640px) { .grid-2 { grid-template-columns: 1fr; } }
+    button {
+      background: var(--accent); color: #1c0a00; border: none; border-radius: 6px;
+      padding: 12px 22px; font-size: 14px; font-weight: 700; cursor: pointer;
+      transition: background .15s, transform .05s;
+    }
+    button:hover:not(:disabled) { background: var(--accent-2); }
+    button:active:not(:disabled) { transform: translateY(1px); }
+    button:disabled { opacity: .5; cursor: not-allowed; }
+    button.secondary { background: var(--panel-2); color: var(--text); border: 1px solid var(--border-strong); }
+    button.secondary:hover:not(:disabled) { background: var(--border); }
+    .btn-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .status {
+      padding: 12px 16px; border-radius: 6px; margin: 12px 0; font-size: 14px;
+      border-left: 4px solid; background: var(--panel-2);
+    }
+    .status.info { border-color: var(--accent); color: var(--accent-2); }
+    .status.ok { border-color: var(--ok); color: var(--ok); }
+    .status.err { border-color: var(--err); color: var(--err); }
+    .status.warn { border-color: var(--warn); color: var(--warn); }
+    .progress {
+      height: 8px; background: var(--bg); border: 1px solid var(--border);
+      border-radius: 4px; overflow: hidden; margin: 12px 0;
+    }
+    .progress-bar {
+      height: 100%; background: linear-gradient(90deg, var(--accent) 0%, var(--accent-2) 100%);
+      transition: width .5s ease; width: 0%;
+    }
+    .log {
+      background: #010409; color: var(--code); border: 1px solid var(--border);
+      border-radius: 6px; padding: 14px; font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      font-size: 12px; max-height: 280px; overflow: auto; white-space: pre-wrap; word-break: break-word;
+    }
+    .badge {
+      display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px;
+      font-weight: 700; text-transform: uppercase; letter-spacing: .5px;
+    }
+    .badge.queued { background: #21262d; color: var(--text-dim); }
+    .badge.in_progress { background: #1f6feb; color: white; }
+    .badge.success { background: #1a4d2e; color: var(--ok); }
+    .badge.failure, .badge.cancelled { background: #4a0e0e; color: var(--err); }
+    details summary {
+      cursor: pointer; color: var(--text-dim); font-size: 13px; padding: 6px 0;
+    }
+    details summary:hover { color: var(--text); }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    @media (max-width: 640px) { .grid-3 { grid-template-columns: 1fr; } }
+    .stat { background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 12px; }
+    .stat .label { color: var(--text-dim); font-size: 11px; text-transform: uppercase; letter-spacing: .5px; }
+    .stat .value { color: var(--accent); font-size: 18px; font-weight: 700; margin-top: 4px; word-break: break-all; }
+    .download-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+      padding: 14px 16px; margin: 10px 0;
+    }
+    .download-row .info { flex: 1; min-width: 0; }
+    .download-row .name { color: var(--text); font-weight: 600; font-size: 14px; word-break: break-all; }
+    .download-row .meta { color: var(--text-dim); font-size: 12px; margin-top: 4px; }
+    .download-row button, .download-row a > button { flex-shrink: 0; }
+    .primary-cta {
+      background: linear-gradient(135deg, var(--accent) 0%, var(--accent-2) 100%);
+      color: #1c0a00; border: none; border-radius: 8px;
+      padding: 16px 32px; font-size: 16px; font-weight: 800;
+      cursor: pointer; transition: transform .1s, box-shadow .15s;
+      box-shadow: 0 4px 16px rgba(255, 122, 0, .25);
+      text-decoration: none; display: inline-block;
+    }
+    .primary-cta:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 6px 24px rgba(255, 122, 0, .35); }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { color: var(--accent-2); text-decoration: underline; }
+    footer {
+      border-top: 1px solid var(--border); padding: 20px; text-align: center;
+      color: var(--text-dim); font-size: 12px;
+    }
+    .small { font-size: 12px; color: var(--text-dim); }
+    .toast {
+      position: fixed; bottom: 24px; right: 24px; max-width: 360px;
+      background: var(--panel); border: 1px solid var(--border); border-radius: 8px;
+      padding: 14px 18px; box-shadow: 0 8px 24px rgba(0,0,0,.5); z-index: 1000;
+      animation: slidein .3s ease;
+    }
+    @keyframes slidein {
+      from { transform: translateX(100%); opacity: 0; }
+      to { transform: translateX(0); opacity: 1; }
+    }
+    .toast.err { border-color: var(--err); }
+    .toast.ok { border-color: var(--ok); }
+    .toast.warn { border-color: var(--warn); }
+    .spinner {
+      display: inline-block; width: 14px; height: 14px;
+      border: 2px solid var(--text-dim); border-top-color: var(--accent);
+      border-radius: 50%; animation: spin .8s linear infinite; vertical-align: middle;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .conn-badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 10px; border-radius: 4px; font-size: 12px;
+      background: #1a4d2e; color: var(--ok); border: 1px solid #2a5d3e;
+    }
+    .conn-badge.warn { background: #4a3a0e; color: var(--warn); border-color: #5a4a1e; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div class="lang-switcher">
+        <label for="lang-select" id="lang-label">Language</label>
+        <select id="lang-select" aria-label="Language">
+          <option value="en">English</option>
+          <option value="bn">বাংলা</option>
+        </select>
+      </div>
+      <h1><img src="assets/aistudio/ZipToApk_logo_29a5c41b.png" alt="ZipToApk" class="brand-logo" /><span>ZipToApk</span></h1>
+      <p id="header-subtitle">Upload an Android source ZIP &rarr; we build the APK &rarr; you download it.</p>
+    </div>
+  </header>
+
+  <main>
+    <!-- ============================================ -->
+    <!-- Step 1: Connect with PAT only                -->
+    <!-- ============================================ -->
+    <section class="card" id="card-connect">
+      <h2><span class="step-num">1</span> <span data-i18n="step1Title">Connect with your GitHub token</span></h2>
+      <div class="row">
+        <label for="pat" id="pat-label">
+          GitHub Personal Access Token
+          <span class="small">(classic PAT with <code>repo</code> + <code>workflow</code> scopes, or fine-grained with <code>Contents: RW</code>, <code>Actions: RW</code>, <code>Releases: RW</code>)</span>
+        </label>
+        <input type="password" id="pat" placeholder="ghp_..." autocomplete="off" />
+        <div class="small" style="margin-top:6px;" id="pat-help">
+          The PAT is stored only in your browser (localStorage) and is sent <strong>directly</strong> to <code>api.github.com</code>.
+          It never touches any other server. <a href="https://github.com/settings/tokens" target="_blank" rel="noopener">Create a token &rarr;</a>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button id="btn-save" data-i18n="btnSave">Detect &amp; save</button>
+        <button class="secondary" id="btn-clear" data-i18n="btnClear">Clear</button>
+        <span id="conn-status"></span>
+      </div>
+    </section>
+
+    <!-- ============================================ -->
+    <!-- Step 2: Upload                                -->
+    <!-- ============================================ -->
+    <section class="card" id="card-upload" style="display:none;">
+      <h2><span class="step-num">2</span> <span data-i18n="step2Title">Upload source ZIP</span></h2>
+      <div class="row">
+        <label for="file-input" class="file-drop" id="file-drop">
+          <span id="file-label">📁 Drop or click to choose a .zip file</span>
+          <input type="file" id="file-input" accept=".zip,application/zip,application/x-zip-compressed" />
+        </label>
+      </div>
+      <div class="grid-2">
+        <div class="row">
+          <label for="target" data-i18n="targetLabel">Target platform</label>
+          <select id="target">
+            <option value="android" selected data-i18n="targetAndroid">Android (APK)</option>
+            <option value="linux" data-i18n="targetLinux">Linux x64 (tar.gz)</option>
+            <option value="windows" data-i18n="targetWindows">Windows x64 (zip)</option>
+            <option value="all-desktop" data-i18n="targetAllDesktop">All desktop (Linux + Windows)</option>
+            <option value="all" data-i18n="targetAll">All (Android + Linux + Windows)</option>
+          </select>
+        </div>
+        <div class="row">
+          <label for="variant" id="variant-label">Build variant <span class="small">(Android only)</span></label>
+          <select id="variant">
+            <option value="auto" selected data-i18n="variantAuto">auto (try debug → release → bundle)</option>
+            <option value="debug">debug</option>
+            <option value="release">release</option>
+            <option value="bundle">bundle (.aab)</option>
+          </select>
+        </div>
+      </div>
+      <div class="row">
+        <label for="enable-ndk" id="ndk-label">
+          <input type="checkbox" id="enable-ndk" /> <span id="ndk-text">Force-install NDK <span class="small">(Android only)</span></span>
+        </label>
+      </div>
+      <div class="btn-row">
+        <button id="btn-build" disabled data-i18n="btnBuild">Build</button>
+        <span id="upload-status" class="small"></span>
+      </div>
+    </section>
+
+    <!-- ============================================ -->
+    <!-- Step 3: Build progress                        -->
+    <!-- ============================================ -->
+    <section class="card" id="card-progress" style="display:none;">
+      <h2><span class="step-num">3</span> <span data-i18n="step3Title">Build progress</span></h2>
+      <div class="grid-3">
+        <div class="stat">
+          <div class="label" data-i18n="statStatus">Status</div>
+          <div class="value" id="run-status"><span class="badge queued">queued</span></div>
+        </div>
+        <div class="stat">
+          <div class="label" data-i18n="statRunId">Run ID</div>
+          <div class="value" id="run-id">—</div>
+        </div>
+        <div class="stat">
+          <div class="label" data-i18n="statElapsed">Elapsed</div>
+          <div class="value" id="run-elapsed">0:00</div>
+        </div>
+      </div>
+      <div class="progress"><div class="progress-bar" id="progress-bar"></div></div>
+      <div id="step-list" style="margin: 12px 0;"></div>
+      <details>
+        <summary data-i18n="liveLogSummary">Live log</summary>
+        <div class="log" id="live-log">Connecting…</div>
+      </details>
+      <div class="btn-row" style="margin-top:14px;">
+        <a id="run-link" href="#" target="_blank" rel="noopener"><button class="secondary" data-i18n="openRunBtn">Open run on GitHub &rarr;</button></a>
+        <button class="secondary" id="btn-cancel-poll" data-i18n="stopPollingBtn">Stop polling</button>
+      </div>
+    </section>
+
+    <!-- ============================================ -->
+    <!-- Step 4: Result                                -->
+    <!-- ============================================ -->
+    <section class="card" id="card-result" style="display:none;">
+      <h2><span class="step-num">4</span> <span data-i18n="step4Title">Download</span></h2>
+      <div id="result-content"></div>
+    </section>
+  </main>
+
+  <footer id="footer-text">
+    ZipToApk &mdash; open-source universal Android APK builder.
+    <a href="https://github.com/Professional-X/AndroidForge" target="_blank" rel="noopener">Source &rarr;</a>
+  </footer>
+
+  <div id="toast-container"></div>
+
+  <script>
+    // ====================================================================
+    // ZipToApk — Pages-side controller
+    //
+    // All GitHub API calls go DIRECTLY from the browser to
+    // api.github.com. No token ever leaves the browser except to
+    // api.github.com over HTTPS.
+    //
+    // IMPORTANT: APK download uses RELEASE ASSETS, not Actions artifacts.
+    // The workflow uploads the built APKs to the same release that hosts
+    // the source ZIP. Then the UI offers direct links to
+    //   https://github.com/<owner>/<repo>/releases/download/<tag>/<file>
+    // which the browser downloads as a regular navigation (no fetch, no
+    // CORS, no Authorization header dance).
+    // ====================================================================
+
+    const API = "https://api.github.com";
+    const STORAGE_KEY = "androidforge.conn.v2";
+    const LANG_STORAGE_KEY = "ziptoapk.lang.v1";
+    const WORKFLOW_ANDROID = "build-android.yml";
+    const WORKFLOW_DESKTOP = "build-desktop.yml";
+    const RELEASE_TAG_PREFIX = "web-build-";
+
+    // ---------- Localization ----------
+    const I18N = {
+      en: {
+        pageTitle: "ZipToApk — Universal Android APK Builder",
+        metaDesc: "Upload an Android source ZIP, run a GitHub Actions build, get an APK back.",
+        langLabel: "Language",
+        headerSubtitle: "Upload an Android source ZIP &rarr; we build the APK &rarr; you download it.",
+        step1Title: "Connect with your GitHub token",
+        patLabelHtml: 'GitHub Personal Access Token <span class="small">(classic PAT with <code>repo</code> + <code>workflow</code> scopes, or fine-grained with <code>Contents: RW</code>, <code>Actions: RW</code>, <code>Releases: RW</code>)</span>',
+        patHelpHtml: 'The PAT is stored only in your browser (localStorage) and is sent <strong>directly</strong> to <code>api.github.com</code>. It never touches any other server. <a href="https://github.com/settings/tokens" target="_blank" rel="noopener">Create a token &rarr;</a>',
+        btnSave: "Detect & save",
+        btnClear: "Clear",
+        connPatSavedNoRepo: "PAT saved, repo not detected",
+        connDetecting: "Detecting repo…",
+        errReadUser: "Cannot read user (HTTP {status}): {detail}",
+        errListRepos: "Cannot list your repos (HTTP {status}). Make sure your PAT has the 'repo' scope.",
+        errNoWorkflowRepo: "Could not find a repository with the ZipToApk workflow file. Please fork https://github.com/Professional-X/AndroidForge first.",
+        toastEnterPat: "Enter your PAT first",
+        toastConnected: "Connected to {owner}/{repo}",
+        toastCleared: "Cleared",
+        step2Title: "Upload source ZIP",
+        fileDropDefault: "📁 Drop or click to choose a .zip file",
+        toastSelectZip: "Please select a .zip file",
+        targetLabel: "Target platform",
+        targetAndroid: "Android (APK)",
+        targetLinux: "Linux x64 (tar.gz)",
+        targetWindows: "Windows x64 (zip)",
+        targetAllDesktop: "All desktop (Linux + Windows)",
+        targetAll: "All (Android + Linux + Windows)",
+        variantLabelHtml: 'Build variant <span class="small">(Android only)</span>',
+        variantAuto: "auto (try debug → release → bundle)",
+        ndkLabelHtml: 'Force-install NDK <span class="small">(Android only)</span>',
+        btnBuild: "Build",
+        toastNoPat: "No PAT saved",
+        toastDetectFirst: "Detect your repo first (step 1)",
+        toastPickZipFirst: "Pick a ZIP first",
+        toastZipTooBig: "ZIP is {size} — over the 100 MB GitHub API limit. Please split the project or use Git LFS.",
+        toastZipLargeWarn: "Heads up: {size} is large — base64 encoding + upload may take 30+ seconds.",
+        uploadReadingZip: "reading ZIP…",
+        uploadUploadingBlob: "uploading blob…",
+        uploadReadingHead: "reading HEAD…",
+        uploadCreatingTree: "creating tree…",
+        uploadCreatingCommit: "creating commit…",
+        uploadUpdatingBranch: "updating branch…",
+        uploadDispatching: "dispatching workflow…",
+        uploadWaitingRun: "waiting for run…",
+        errNoWorkflowDispatched: "No workflow was dispatched — check the target selection",
+        errRunNotFound: "Could not find the dispatched workflow run",
+        step3Title: "Build progress",
+        statStatus: "Status",
+        statRunId: "Run ID",
+        statElapsed: "Elapsed",
+        badgeQueued: "queued",
+        badgeInProgress: "in progress",
+        badgeSuccess: "success",
+        badgeFailed: "failed",
+        badgeCancelled: "cancelled",
+        liveLogSummary: "Live log",
+        liveLogConnecting: "Connecting…",
+        openRunBtn: "Open run on GitHub →",
+        stopPollingBtn: "Stop polling",
+        runCountLabel: "{count} runs ({ids})",
+        step4Title: "Download",
+        resultSucceeded: "✅ Build succeeded. Fetching your binaries from the output release(s)…",
+        resultFailed: "✗ Build finished with status: <strong>{conclusion}</strong>. Diagnostics are in the run logs below.",
+        runOnGithubLabel: "Run on GitHub:",
+        noAssetsFound: "No APK / desktop binaries were found in any output release. Use the GitHub run link above to check.",
+        yourBinariesTitle: "📦 Your binaries",
+        metaPrimary: "primary",
+        metaRelease: "release {tag}",
+        downloadBtn: "⬇ Download",
+        allProducedFiles: "All produced files ({count}):",
+        kindBinary: "binary",
+        kindApk: "APK (Android)",
+        kindAab: "AAB (Android App Bundle)",
+        kindLinux: "Linux desktop bundle",
+        kindWindows: "Windows desktop bundle",
+        footerHtml: 'ZipToApk &mdash; open-source universal Android APK builder. <a href="https://github.com/Professional-X/AndroidForge" target="_blank" rel="noopener">Source &rarr;</a>',
+      },
+      bn: {
+        pageTitle: "ZipToApk — ইউনিভার্সাল অ্যান্ড্রয়েড APK বিল্ডার",
+        metaDesc: "একটি অ্যান্ড্রয়েড সোর্স ZIP আপলোড করুন, GitHub Actions বিল্ড চালান এবং APK ডাউনলোড করুন।",
+        langLabel: "ভাষা",
+        headerSubtitle: "অ্যান্ড্রয়েড সোর্স ZIP আপলোড করুন &rarr; আমরা APK তৈরি করব &rarr; আপনি ডাউনলোড করুন।",
+        step1Title: "আপনার GitHub টোকেন দিয়ে সংযুক্ত করুন",
+        patLabelHtml: 'GitHub Personal Access Token <span class="small">(<code>repo</code> + <code>workflow</code> স্কোপসহ ক্লাসিক PAT, অথবা <code>Contents: RW</code>, <code>Actions: RW</code>, <code>Releases: RW</code> পারমিশনসহ ফাইন-গ্রেইনড PAT)</span>',
+        patHelpHtml: 'PAT শুধুমাত্র আপনার ব্রাউজারে (localStorage) সংরক্ষিত থাকে এবং সরাসরি <code>api.github.com</code>-এ পাঠানো হয়। এটি অন্য কোনো সার্ভারে যায় না। <a href="https://github.com/settings/tokens" target="_blank" rel="noopener">টোকেন তৈরি করুন &rarr;</a>',
+        btnSave: "শনাক্ত ও সংরক্ষণ করুন",
+        btnClear: "মুছুন",
+        connPatSavedNoRepo: "PAT সংরক্ষিত হয়েছে, রিপোজিটরি শনাক্ত হয়নি",
+        connDetecting: "রিপোজিটরি শনাক্ত করা হচ্ছে…",
+        errReadUser: "ব্যবহারকারীর তথ্য পড়া যায়নি (HTTP {status}): {detail}",
+        errListRepos: "আপনার রিপোজিটরিগুলো তালিকাভুক্ত করা যায়নি (HTTP {status})। আপনার PAT-এ 'repo' স্কোপ আছে কিনা নিশ্চিত করুন।",
+        errNoWorkflowRepo: "ZipToApk ওয়ার্কফ্লো ফাইলসহ কোনো রিপোজিটরি খুঁজে পাওয়া যায়নি। অনুগ্রহ করে প্রথমে https://github.com/Professional-X/AndroidForge ফর্ক করুন।",
+        toastEnterPat: "প্রথমে আপনার PAT লিখুন",
+        toastConnected: "{owner}/{repo}-এ সংযুক্ত হয়েছে",
+        toastCleared: "মুছে ফেলা হয়েছে",
+        step2Title: "সোর্স ZIP আপলোড করুন",
+        fileDropDefault: "📁 .zip ফাইল ড্রপ করুন অথবা বাছাই করতে ক্লিক করুন",
+        toastSelectZip: "অনুগ্রহ করে একটি .zip ফাইল নির্বাচন করুন",
+        targetLabel: "টার্গেট প্ল্যাটফর্ম",
+        targetAndroid: "অ্যান্ড্রয়েড (APK)",
+        targetLinux: "Linux x64 (tar.gz)",
+        targetWindows: "Windows x64 (zip)",
+        targetAllDesktop: "সকল ডেস্কটপ (Linux + Windows)",
+        targetAll: "সবগুলো (Android + Linux + Windows)",
+        variantLabelHtml: 'বিল্ড ভ্যারিয়েন্ট <span class="small">(শুধুমাত্র Android)</span>',
+        variantAuto: "auto (debug → release → bundle চেষ্টা করুন)",
+        ndkLabelHtml: 'জোরপূর্বক NDK ইনস্টল করুন <span class="small">(শুধুমাত্র Android)</span>',
+        btnBuild: "বিল্ড করুন",
+        toastNoPat: "কোনো PAT সংরক্ষিত নেই",
+        toastDetectFirst: "প্রথমে আপনার রিপোজিটরি শনাক্ত করুন (ধাপ ১)",
+        toastPickZipFirst: "প্রথমে একটি ZIP ফাইল বাছাই করুন",
+        toastZipTooBig: "ZIP ফাইলটির আকার {size} — যা GitHub API-এর 100 MB সীমার চেয়ে বেশি। অনুগ্রহ করে প্রজেক্টটি ভাগ করুন অথবা Git LFS ব্যবহার করুন।",
+        toastZipLargeWarn: "সতর্কতা: {size} বেশ বড় — base64 এনকোডিং ও আপলোডে ৩০+ সেকেন্ড সময় লাগতে পারে।",
+        uploadReadingZip: "ZIP পড়া হচ্ছে…",
+        uploadUploadingBlob: "ব্লব আপলোড হচ্ছে…",
+        uploadReadingHead: "HEAD পড়া হচ্ছে…",
+        uploadCreatingTree: "ট্রি তৈরি হচ্ছে…",
+        uploadCreatingCommit: "কমিট তৈরি হচ্ছে…",
+        uploadUpdatingBranch: "ব্রাঞ্চ আপডেট হচ্ছে…",
+        uploadDispatching: "ওয়ার্কফ্লো চালু করা হচ্ছে…",
+        uploadWaitingRun: "রান শুরু হওয়ার অপেক্ষা করা হচ্ছে…",
+        errNoWorkflowDispatched: "কোনো ওয়ার্কফ্লো চালু করা যায়নি — টার্গেট নির্বাচন যাচাই করুন",
+        errRunNotFound: "চালু করা ওয়ার্কফ্লো রানটি খুঁজে পাওয়া যায়নি",
+        step3Title: "বিল্ডের অগ্রগতি",
+        statStatus: "অবস্থা",
+        statRunId: "রান আইডি",
+        statElapsed: "অতিবাহিত সময়",
+        badgeQueued: "অপেক্ষমাণ",
+        badgeInProgress: "চলমান",
+        badgeSuccess: "সফল",
+        badgeFailed: "ব্যর্থ",
+        badgeCancelled: "বাতিল",
+        liveLogSummary: "লাইভ লগ",
+        liveLogConnecting: "সংযুক্ত হচ্ছে…",
+        openRunBtn: "GitHub-এ রান খুলুন →",
+        stopPollingBtn: "পোলিং বন্ধ করুন",
+        runCountLabel: "{count}টি রান ({ids})",
+        step4Title: "ডাউনলোড",
+        resultSucceeded: "✅ বিল্ড সফল হয়েছে। আউটপুট রিলিজ থেকে আপনার বাইনারি ফাইল আনা হচ্ছে…",
+        resultFailed: "✗ বিল্ড সম্পন্ন হয়েছে, অবস্থা: <strong>{conclusion}</strong>। বিস্তারিত ডায়াগনস্টিকস নিচের রান লগে রয়েছে।",
+        runOnGithubLabel: "GitHub-এ রান:",
+        noAssetsFound: "কোনো আউটপুট রিলিজে APK / ডেস্কটপ বাইনারি পাওয়া যায়নি। যাচাই করতে উপরের GitHub রান লিংকটি ব্যবহার করুন।",
+        yourBinariesTitle: "📦 আপনার বাইনারি ফাইলসমূহ",
+        metaPrimary: "প্রধান",
+        metaRelease: "রিলিজ {tag}",
+        downloadBtn: "⬇ ডাউনলোড",
+        allProducedFiles: "তৈরি হওয়া সব ফাইল ({count}):",
+        kindBinary: "বাইনারি",
+        kindApk: "APK (অ্যান্ড্রয়েড)",
+        kindAab: "AAB (অ্যান্ড্রয়েড অ্যাপ বান্ডল)",
+        kindLinux: "Linux ডেস্কটপ বান্ডল",
+        kindWindows: "Windows ডেস্কটপ বান্ডল",
+        footerHtml: 'ZipToApk &mdash; ওপেন-সোর্স ইউনিভার্সাল অ্যান্ড্রয়েড APK বিল্ডার। <a href="https://github.com/Professional-X/AndroidForge" target="_blank" rel="noopener">সোর্স কোড &rarr;</a>',
+      }
+    };
+
+    function getLang() {
+      try {
+        const saved = localStorage.getItem(LANG_STORAGE_KEY);
+        return saved === "bn" ? "bn" : "en";
+      } catch {
+        return "en";
+      }
+    }
+    function setLang(lang) {
+      const normalized = lang === "bn" ? "bn" : "en";
+      try { localStorage.setItem(LANG_STORAGE_KEY, normalized); } catch {}
+      return normalized;
+    }
+    function t(key, vars = {}) {
+      const lang = getLang();
+      const dict = I18N[lang] || I18N.en;
+      let str = dict[key] !== undefined ? dict[key] : (I18N.en[key] || key);
+      for (const [k, v] of Object.entries(vars)) {
+        str = str.replaceAll(`{${k}}`, String(v));
+      }
+      return str;
+    }
+
+    // ---------- DOM ----------
+    const $ = (id) => document.getElementById(id);
+    const els = {
+      langSelect: $("lang-select"), langLabel: $("lang-label"),
+      headerSubtitle: $("header-subtitle"),
+      pat: $("pat"), patLabel: $("pat-label"), patHelp: $("pat-help"),
+      btnSave: $("btn-save"), btnClear: $("btn-clear"), connStatus: $("conn-status"),
+      cardUpload: $("card-upload"),
+      fileDrop: $("file-drop"), fileInput: $("file-input"), fileLabel: $("file-label"),
+      target: $("target"), variant: $("variant"), variantLabel: $("variant-label"),
+      enableNdk: $("enable-ndk"), ndkText: $("ndk-text"),
+      btnBuild: $("btn-build"), uploadStatus: $("upload-status"),
+      cardProgress: $("card-progress"),
+      runStatus: $("run-status"), runId: $("run-id"), runElapsed: $("run-elapsed"),
+      progressBar: $("progress-bar"), stepList: $("step-list"), liveLog: $("live-log"),
+      runLink: $("run-link"), btnStopPoll: $("btn-cancel-poll"),
+      cardResult: $("card-result"), resultContent: $("result-content"),
+      footerText: $("footer-text"),
+    };
+
+    // UI state tracked for seamless language switching
+    let uiUploadStatusKey = null;
+    let uiUploadErrorMsg = null;
+    let uiRunStatusState = { status: "queued", conclusion: null };
+    let uiRunIdList = null;
+    let uiResultState = null;
+    let uiConnTransient = null; // null | "detecting" | { error: string }
+    let uiHasLogContent = false;
+
+    function applyLanguage(lang) {
+      const active = setLang(lang);
+      document.documentElement.lang = active;
+      document.title = t("pageTitle");
+      const metaDesc = document.querySelector('meta[name="description"]');
+      if (metaDesc) metaDesc.setAttribute("content", t("metaDesc"));
+      if (els.langSelect) els.langSelect.value = active;
+      if (els.langLabel) els.langLabel.textContent = t("langLabel");
+      if (els.headerSubtitle) els.headerSubtitle.innerHTML = t("headerSubtitle");
+      if (els.patLabel) els.patLabel.innerHTML = t("patLabelHtml");
+      if (els.patHelp) els.patHelp.innerHTML = t("patHelpHtml");
+      if (els.variantLabel) els.variantLabel.innerHTML = t("variantLabelHtml");
+      if (els.ndkText) els.ndkText.innerHTML = t("ndkLabelHtml");
+      if (els.footerText) els.footerText.innerHTML = t("footerHtml");
+
+      document.querySelectorAll("[data-i18n]").forEach((el) => {
+        const key = el.getAttribute("data-i18n");
+        if (key) el.textContent = t(key);
+      });
+
+      if (!currentFile && els.fileLabel) {
+        els.fileLabel.textContent = t("fileDropDefault");
+      }
+      if (!uiHasLogContent && els.liveLog) {
+        els.liveLog.textContent = t("liveLogConnecting");
+      }
+      if (uiUploadStatusKey) {
+        els.uploadStatus.textContent = t(uiUploadStatusKey);
+      } else if (uiUploadErrorMsg) {
+        setStatus(els.uploadStatus, `✗ ${escapeHtml(uiUploadErrorMsg)}`, "err");
+      }
+      if (uiRunIdList && uiRunIdList.length > 1) {
+        els.runId.textContent = t("runCountLabel", { count: uiRunIdList.length, ids: uiRunIdList.join(", ") });
+      }
+      renderRunBadge(uiRunStatusState.status, uiRunStatusState.conclusion);
+      updateConnStatus();
+      if (uiResultState) {
+        renderResultView();
+      }
+    }
+
+    // ---------- Persistence ----------
+    function loadConn() {
+      try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}"); }
+      catch { return {}; }
+    }
+    function saveConn(c) { localStorage.setItem(STORAGE_KEY, JSON.stringify(c)); }
+    function clearConn() { localStorage.removeItem(STORAGE_KEY); }
+
+    function restoreConn() {
+      const c = loadConn();
+      els.pat.value = c.pat || "";
+      updateConnStatus();
+      if (c.pat && c.owner && c.repo) {
+        // Already connected — show the upload card.
+        els.cardUpload.style.display = "";
+        updateBuildBtn();
+      }
+    }
+    function updateConnStatus() {
+      if (uiConnTransient === "detecting") {
+        els.connStatus.innerHTML = `<span class="conn-badge warn"><span class="spinner"></span> ${escapeHtml(t("connDetecting"))}</span>`;
+        return;
+      }
+      if (uiConnTransient && uiConnTransient.error) {
+        els.connStatus.innerHTML = `<span class="conn-badge warn">⚠ ${escapeHtml(uiConnTransient.error)}</span>`;
+        return;
+      }
+      const c = loadConn();
+      if (c.owner && c.repo && c.pat) {
+        els.connStatus.innerHTML = `<span class="conn-badge">✓ ${escapeHtml(c.owner)}/${escapeHtml(c.repo)}</span>`;
+      } else if (c.pat && (!c.owner || !c.repo)) {
+        els.connStatus.innerHTML = `<span class="conn-badge warn">${escapeHtml(t("connPatSavedNoRepo"))}</span>`;
+      } else {
+        els.connStatus.textContent = "";
+      }
+    }
+
+    // ---------- Detect repo from PAT ----------
+    // 1. GET /user → returns { login: "username" }
+    // 2. Try GET /repos/<login>/AndroidForge
+    // 3. If not found, scan repos for one with build-android.yml workflow
+    async function detectRepo(pat) {
+      const headers = {
+        "Accept": "application/vnd.github+json",
+        "Authorization": `Bearer ${pat}`,
+        "X-GitHub-Api-Version": "2022-11-28",
+      };
+      // 1. Get the user
+      const userRes = await fetch(`${API}/user`, { headers });
+      if (!userRes.ok) {
+        const txt = await userRes.text();
+        throw new Error(t("errReadUser", { status: userRes.status, detail: txt.slice(0, 200) }));
+      }
+      const user = await userRes.json();
+      const owner = user.login;
+      // 2. Try the default name
+      const repoRes = await fetch(`${API}/repos/${owner}/AndroidForge`, { headers });
+      if (repoRes.ok) {
+        return { owner, repo: "AndroidForge" };
+      }
+      // 3. Scan user's repos for any that contains the workflow file
+      // List repos (max 100)
+      const listRes = await fetch(`${API}/user/repos?per_page=100&sort=updated`, { headers });
+      if (!listRes.ok) {
+        // Classic PAT without `repo` scope — likely will not work for uploads either.
+        throw new Error(t("errListRepos", { status: listRes.status }));
+      }
+      const repos = await listRes.json();
+      // Filter to repos that have the workflow file
+      for (const r of repos) {
+        const checkRes = await fetch(`${API}/repos/${r.full_name}/contents/.github/workflows/${WORKFLOW_ANDROID}`, { headers });
+        if (checkRes.ok) {
+          return { owner: r.owner.login, repo: r.name };
+        }
+      }
+      throw new Error(t("errNoWorkflowRepo"));
+    }
+
+    els.btnSave.addEventListener("click", async () => {
+      const pat = els.pat.value.trim();
+      if (!pat) { toast(t("toastEnterPat"), "err"); return; }
+      els.btnSave.disabled = true;
+      uiConnTransient = "detecting";
+      updateConnStatus();
+      try {
+        const { owner, repo } = await detectRepo(pat);
+        saveConn({ owner, repo, pat });
+        uiConnTransient = null;
+        updateConnStatus();
+        els.cardUpload.style.display = "";
+        updateBuildBtn();
+        toast(t("toastConnected", { owner, repo }), "ok");
+      } catch (e) {
+        uiConnTransient = { error: e.message };
+        toast(e.message, "err", 8000);
+        updateConnStatus();
+      } finally {
+        els.btnSave.disabled = false;
+      }
+    });
+    els.btnClear.addEventListener("click", () => {
+      clearConn();
+      els.pat.value = "";
+      uiConnTransient = null;
+      uiUploadStatusKey = null;
+      uiUploadErrorMsg = null;
+      uiResultState = null;
+      uiRunIdList = null;
+      els.uploadStatus.textContent = "";
+      els.cardUpload.style.display = "none";
+      els.cardProgress.style.display = "none";
+      els.cardResult.style.display = "none";
+      currentFile = null;
+      els.fileLabel.textContent = t("fileDropDefault");
+      els.fileDrop.classList.remove("has-file");
+      updateConnStatus();
+      toast(t("toastCleared"), "warn");
+    });
+
+    // ---------- File picker ----------
+    let currentFile = null;
+    els.fileInput.addEventListener("change", (e) => {
+      const f = e.target.files && e.target.files[0];
+      if (f) setFile(f);
+    });
+    ["dragover", "dragenter"].forEach(ev => els.fileDrop.addEventListener(ev, (e) => {
+      e.preventDefault(); els.fileDrop.style.background = "#1c2330";
+    }));
+    ["dragleave", "drop"].forEach(ev => els.fileDrop.addEventListener(ev, (e) => {
+      e.preventDefault(); els.fileDrop.style.background = "";
+    }));
+    els.fileDrop.addEventListener("drop", (e) => {
+      e.preventDefault();
+      const f = e.dataTransfer.files && e.dataTransfer.files[0];
+      if (f) setFile(f);
+    });
+    function setFile(f) {
+      if (!f.name.toLowerCase().endsWith(".zip")) {
+        toast(t("toastSelectZip"), "err");
+        return;
+      }
+      currentFile = f;
+      els.fileLabel.textContent = `📦 ${f.name} (${formatBytes(f.size)})`;
+      els.fileDrop.classList.add("has-file");
+      updateBuildBtn();
+    }
+    function updateBuildBtn() {
+      const c = loadConn();
+      els.btnBuild.disabled = !(currentFile && c.owner && c.repo && c.pat);
+    }
+
+    // ---------- Toast / status ----------
+    function toast(msg, kind = "info", ttl = 4000) {
+      const el = document.createElement("div");
+      el.className = `toast ${kind}`;
+      el.textContent = msg;
+      document.getElementById("toast-container").appendChild(el);
+      setTimeout(() => el.remove(), ttl);
+    }
+    function setStatus(el, msg, kind = "info") {
+      el.innerHTML = `<div class="status ${kind}">${msg}</div>`;
+    }
+    function setUploadStatus(key) {
+      uiUploadStatusKey = key;
+      uiUploadErrorMsg = null;
+      els.uploadStatus.textContent = key ? t(key) : "";
+    }
+    function renderRunBadge(status, conclusion) {
+      uiRunStatusState = { status, conclusion };
+      let badge;
+      if (status === "queued") badge = `<span class="badge queued">${escapeHtml(t("badgeQueued"))}</span>`;
+      else if (status === "in_progress") badge = `<span class="badge in_progress">${escapeHtml(t("badgeInProgress"))}</span>`;
+      else if (conclusion === "success") badge = `<span class="badge success">${escapeHtml(t("badgeSuccess"))}</span>`;
+      else if (conclusion === "failure") badge = `<span class="badge failure">${escapeHtml(t("badgeFailed"))}</span>`;
+      else if (conclusion === "cancelled") badge = `<span class="badge cancelled">${escapeHtml(t("badgeCancelled"))}</span>`;
+      else badge = `<span class="badge queued">${escapeHtml(conclusion || status || "—")}</span>`;
+      els.runStatus.innerHTML = badge;
+    }
+
+    // ---------- API helpers ----------
+    async function api(path, opts = {}) {
+      const c = loadConn();
+      if (!c.pat) throw new Error(t("toastNoPat"));
+      const headers = {
+        "Accept": "application/vnd.github+json",
+        "Authorization": `Bearer ${c.pat}`,
+        "X-GitHub-Api-Version": "2022-11-28",
+        ...(opts.headers || {}),
+      };
+      return fetch(API + path, { ...opts, headers });
+    }
+    async function apiJson(path, opts = {}) {
+      const res = await api(path, opts);
+      let body = null;
+      const ct = res.headers.get("content-type") || "";
+      if (ct.includes("json")) body = await res.json();
+      else body = await res.text();
+      if (!res.ok) {
+        const msg = (body && body.message) ? body.message : `HTTP ${res.status}`;
+        const err = new Error(msg);
+        err.status = res.status; err.body = body;
+        throw err;
+      }
+      return body;
+    }
+
+    // ---------- Build pipeline ----------
+    els.btnBuild.addEventListener("click", buildApk);
+    els.btnStopPoll.addEventListener("click", () => { stopPolling(); });
+
+    async function buildApk() {
+      const c = loadConn();
+      if (!c.owner || !c.repo || !c.pat) { toast(t("toastDetectFirst"), "err"); return; }
+      if (!currentFile) { toast(t("toastPickZipFirst"), "err"); return; }
+
+      // The Git Database API supports files up to 100 MB. Hard-block anything bigger.
+      const MAX_BYTES = 100 * 1024 * 1024; // 100 MB
+      if (currentFile.size > MAX_BYTES) {
+        toast(t("toastZipTooBig", { size: formatBytes(currentFile.size) }), "err", 8000);
+        return;
+      }
+      if (currentFile.size > 50 * 1024 * 1024) {
+        // Warn (but allow) for > 50 MB — the upload will take a while.
+        toast(t("toastZipLargeWarn", { size: formatBytes(currentFile.size) }), "warn", 8000);
+      }
+
+      els.btnBuild.disabled = true;
+      els.cardProgress.style.display = "";
+      els.cardResult.style.display = "none";
+      uiResultState = null;
+      uiRunIdList = null;
+      uiHasLogContent = false;
+      els.liveLog.textContent = "";
+      els.stepList.innerHTML = "";
+      renderRunBadge("queued", null);
+      els.runId.textContent = "—";
+      els.runElapsed.textContent = "0:00";
+      els.progressBar.style.width = "5%";
+      appendLog("▶ Starting build pipeline…");
+
+      // Track state for the polling / result phases.
+      window._currentRunId = null;
+      window._currentCommitSha = null;
+
+      try {
+        // 1. Verify repo is reachable
+        appendLog("→ Verifying repository access…");
+        const repoInfo = await apiJson(`/repos/${c.owner}/${c.repo}`);
+        appendLog(`  ✓ ${repoInfo.full_name} (default branch: ${repoInfo.default_branch})`);
+
+        // 2. Read the ZIP file and convert to base64.
+        appendLog(`→ Reading ${currentFile.name} (${formatBytes(currentFile.size)})…`);
+        setUploadStatus("uploadReadingZip");
+        const fileBuffer = await currentFile.arrayBuffer();
+        const base64Content = arrayBufferToBase64(fileBuffer);
+        appendLog(`  ✓ Read ${base64Content.length} chars of base64`);
+
+        // 3. Commit the ZIP to input/ via the Git Database API (5 calls).
+        //    This API supports files up to 100 MB (vs 1 MB for the Contents
+        //    API). All endpoints are on api.github.com (CORS-enabled).
+        //    Flow: create blob → get current ref → get current tree →
+        //    create new tree → create commit → update ref.
+        const timestamp = Date.now();
+        const safeName = currentFile.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+        const commitPath = `input/web-build-${timestamp}-${safeName}`;
+        const commitMessage = `Web build upload: ${currentFile.name} [ZipToApk web UI]`;
+
+        // 3a. Create the blob (holds the file content, base64-encoded).
+        appendLog(`→ Creating blob (${formatBytes(currentFile.size)})…`);
+        setUploadStatus("uploadUploadingBlob");
+        const blobRes = await apiJson(`/repos/${c.owner}/${c.repo}/git/blobs`, {
+          method: "POST",
+          body: JSON.stringify({ content: base64Content, encoding: "base64" }),
+          headers: { "Content-Type": "application/json" },
+        });
+        const blobSha = blobRes.sha;
+        appendLog(`  ✓ Blob: ${blobSha.substring(0, 7)}`);
+
+        // 3b. Get the current HEAD commit + tree SHA of the default branch.
+        appendLog(`→ Reading current HEAD of ${repoInfo.default_branch}…`);
+        setUploadStatus("uploadReadingHead");
+        const refRes = await apiJson(`/repos/${c.owner}/${c.repo}/git/refs/heads/${repoInfo.default_branch}`);
+        const currentCommitSha = refRes.object.sha;
+        const commitObj = await apiJson(`/repos/${c.owner}/${c.repo}/git/commits/${currentCommitSha}`);
+        const currentTreeSha = commitObj.tree.sha;
+        appendLog(`  ✓ HEAD = ${currentCommitSha.substring(0, 7)}, tree = ${currentTreeSha.substring(0, 7)}`);
+
+        // 3c. Create a new tree based on the current one, with the ZIP added.
+        appendLog(`→ Creating tree entry at ${commitPath}…`);
+        setUploadStatus("uploadCreatingTree");
+        const treeRes = await apiJson(`/repos/${c.owner}/${c.repo}/git/trees`, {
+          method: "POST",
+          body: JSON.stringify({
+            base_tree: currentTreeSha,
+            tree: [{ path: commitPath, mode: "100644", type: "blob", sha: blobSha }],
+          }),
+          headers: { "Content-Type": "application/json" },
+        });
+        const newTreeSha = treeRes.sha;
+        appendLog(`  ✓ New tree: ${newTreeSha.substring(0, 7)}`);
+
+        // 3d. Create a new commit pointing to the new tree.
+        appendLog(`→ Creating commit…`);
+        setUploadStatus("uploadCreatingCommit");
+        const newCommitRes = await apiJson(`/repos/${c.owner}/${c.repo}/git/commits`, {
+          method: "POST",
+          body: JSON.stringify({
+            message: commitMessage,
+            tree: newTreeSha,
+            parents: [currentCommitSha],
+          }),
+          headers: { "Content-Type": "application/json" },
+        });
+        const newCommitSha = newCommitRes.sha;
+        appendLog(`  ✓ Commit: ${newCommitSha.substring(0, 7)}`);
+
+        // 3e. Update the branch ref to point to the new commit (fast-forward).
+        //     If another push moved the branch concurrently (HTTP 422),
+        //     retry the tree+commit+ref flow once on the new HEAD.
+        appendLog(`→ Updating ref refs/heads/${repoInfo.default_branch}…`);
+        setUploadStatus("uploadUpdatingBranch");
+        try {
+          await apiJson(`/repos/${c.owner}/${c.repo}/git/refs/heads/${repoInfo.default_branch}`, {
+            method: "PATCH",
+            body: JSON.stringify({ sha: newCommitSha, force: false }),
+            headers: { "Content-Type": "application/json" },
+          });
+          window._currentCommitSha = newCommitSha;
+        } catch (e) {
+          if (e.status !== 422) throw e;
+          appendLog(`  ⚠ Branch moved concurrently; retrying on new HEAD…`);
+          const refRes2 = await apiJson(`/repos/${c.owner}/${c.repo}/git/refs/heads/${repoInfo.default_branch}`);
+          const curHead2 = refRes2.object.sha;
+          const commitObj2 = await apiJson(`/repos/${c.owner}/${c.repo}/git/commits/${curHead2}`);
+          const treeRes2 = await apiJson(`/repos/${c.owner}/${c.repo}/git/trees`, {
+            method: "POST",
+            body: JSON.stringify({
+              base_tree: commitObj2.tree.sha,
+              tree: [{ path: commitPath, mode: "100644", type: "blob", sha: blobSha }],
+            }),
+            headers: { "Content-Type": "application/json" },
+          });
+          const newCommitRes2 = await apiJson(`/repos/${c.owner}/${c.repo}/git/commits`, {
+            method: "POST",
+            body: JSON.stringify({
+              message: commitMessage,
+              tree: treeRes2.sha,
+              parents: [curHead2],
+            }),
+            headers: { "Content-Type": "application/json" },
+          });
+          await apiJson(`/repos/${c.owner}/${c.repo}/git/refs/heads/${repoInfo.default_branch}`, {
+            method: "PATCH",
+            body: JSON.stringify({ sha: newCommitRes2.sha, force: false }),
+            headers: { "Content-Type": "application/json" },
+          });
+          window._currentCommitSha = newCommitRes2.sha;
+          appendLog(`  ✓ Ref updated on retry (commit ${newCommitRes2.sha.substring(0, 7)})`);
+        }
+        appendLog(`  ✓ ${commitPath} committed`);
+
+        // 4. Trigger workflow_dispatch with zip_source=input-directory
+        //    AND the exact zip_path we just committed. Without zip_path,
+        //    acquire_zip.py auto-detects the FIRST .zip in input/ — which
+        //    would be wrong if the user has previously uploaded other ZIPs.
+        appendLog("→ Triggering build workflow…");
+        setUploadStatus("uploadDispatching");
+
+        // Determine which workflow(s) to dispatch based on target selection.
+        // For "all", we dispatch BOTH android and desktop workflows.
+        // For "all-desktop", we dispatch only the desktop workflow (target=all).
+        // The desktop workflow's matrix filters by the `target` input itself,
+        // so for "linux"/"windows" we pass that exact value.
+        const targetChoice = els.target.value;
+        const wantAndroid = (targetChoice === "android" || targetChoice === "all");
+        const wantDesktop = (targetChoice !== "android");  // linux, windows, all-desktop, all
+        const desktopTarget = (targetChoice === "linux" || targetChoice === "windows")
+          ? targetChoice
+          : "all";  // all-desktop, all → "all" (matrix builds both)
+
+        const dispatched = [];
+        if (wantAndroid) {
+          const inputs = {
+            zip_source: "input-directory",
+            zip_path: commitPath,
+            zip_url: "",
+            release_tag: "",
+            build_variant: els.variant.value,
+            enable_ndk: els.enableNdk.checked,
+          };
+          try {
+            await api(`/repos/${c.owner}/${c.repo}/actions/workflows/${WORKFLOW_ANDROID}/dispatches`, {
+              method: "POST",
+              body: JSON.stringify({ ref: repoInfo.default_branch, inputs }),
+              headers: { "Content-Type": "application/json" },
+            });
+            dispatched.push({ workflow: "android", workflowId: WORKFLOW_ANDROID });
+            appendLog("  ✓ Android workflow dispatched");
+          } catch (e) {
+            if (e.status && e.status >= 400) throw e;
+          }
+        }
+        if (wantDesktop) {
+          const inputs = {
+            zip_path: commitPath,
+            target: desktopTarget,
+          };
+          try {
+            await api(`/repos/${c.owner}/${c.repo}/actions/workflows/${WORKFLOW_DESKTOP}/dispatches`, {
+              method: "POST",
+              body: JSON.stringify({ ref: repoInfo.default_branch, inputs }),
+              headers: { "Content-Type": "application/json" },
+            });
+            dispatched.push({ workflow: "desktop", workflowId: WORKFLOW_DESKTOP });
+            appendLog(`  ✓ Desktop workflow dispatched (target=${desktopTarget})`);
+          } catch (e) {
+            if (e.status && e.status >= 400) throw e;
+          }
+        }
+        if (dispatched.length === 0) {
+          throw new Error(t("errNoWorkflowDispatched"));
+        }
+        window._dispatched = dispatched;
+
+        // 5. Wait briefly, then find the workflow_dispatch run(s).
+        els.progressBar.style.width = "15%";
+        appendLog("→ Waiting for workflow run to register…");
+        setUploadStatus("uploadWaitingRun");
+        await sleep(8000);
+        const runs = await apiJson(`/repos/${c.owner}/${c.repo}/actions/runs?per_page=8&event=workflow_dispatch`);
+        // Find the most recent dispatch runs on this branch — there might
+        // be two (android + desktop) if the user picked "all".
+        const dispatchedRuns = (runs.workflow_runs || []).filter(r =>
+          r.head_branch === repoInfo.default_branch && r.event === "workflow_dispatch"
+        );
+        if (dispatchedRuns.length === 0) throw new Error(t("errRunNotFound"));
+        // We'll track all dispatched runs (typically 1, up to 2 for "all").
+        // For UI simplicity, poll only the most recent run (the second-dispatched
+        // one — usually the desktop workflow). The release-fetch step at the
+        // end queries all three possible tags (web-build-output-<id>,
+        // web-build-output-<id>-linux, web-build-output-<id>-windows).
+        const primaryRun = dispatchedRuns[0];
+        window._currentRunId = primaryRun.id;
+        window._allRunIds = dispatchedRuns.map(r => r.id);
+        uiRunIdList = window._allRunIds;
+        els.runId.textContent = dispatchedRuns.length > 1
+          ? t("runCountLabel", { count: dispatchedRuns.length, ids: dispatchedRuns.map(r => r.id).join(", ") })
+          : String(primaryRun.id);
+        els.runLink.href = primaryRun.html_url;
+        for (const r of dispatchedRuns) {
+          appendLog(`  ✓ Run ${r.id} queued: ${r.html_url} (${r.name})`);
+        }
+        els.progressBar.style.width = "20%";
+        setUploadStatus(null);
+
+        // 6. Poll until completion (poll the primary run; when it completes,
+        //    also check the others if any)
+        startPolling(primaryRun.id);
+      } catch (e) {
+        appendLog(`✗ ERROR: ${e.message}`);
+        uiUploadStatusKey = null;
+        uiUploadErrorMsg = e.message;
+        setStatus(els.uploadStatus, `✗ ${escapeHtml(e.message)}`, "err");
+        renderRunBadge(null, "failure");
+        els.progressBar.style.width = "0%";
+        toast(e.message, "err", 6000);
+        els.btnBuild.disabled = false;
+      }
+    }
+
+    /** Convert an ArrayBuffer to a base64 string (chunked to avoid stack overflow). */
+    function arrayBufferToBase64(buffer) {
+      const bytes = new Uint8Array(buffer);
+      const CHUNK = 0x8000; // 32 KB chunks
+      let binary = "";
+      for (let i = 0; i < bytes.length; i += CHUNK) {
+        const slice = bytes.subarray(i, i + CHUNK);
+        binary += String.fromCharCode.apply(null, slice);
+      }
+      return btoa(binary);
+    }
+
+    // ---------- Polling ----------
+    let pollTimer = null;
+    let pollStart = null;
+    let lastStepCount = 0;
+    function startPolling(runId) {
+      stopPolling();
+      pollStart = Date.now();
+      lastStepCount = 0;
+      pollTimer = setInterval(() => pollRun(runId), 8000);
+      pollRun(runId);
+    }
+    function stopPolling() { if (pollTimer) { clearInterval(pollTimer); pollTimer = null; } }
+
+    async function pollRun(runId) {
+      const c = loadConn();
+      try {
+        const run = await apiJson(`/repos/${c.owner}/${c.repo}/actions/runs/${runId}`);
+        const elapsed = pollStart ? Math.floor((Date.now() - pollStart) / 1000) : 0;
+        els.runElapsed.textContent = formatDuration(elapsed);
+
+        const status = run.status;
+        const conclusion = run.conclusion;
+        renderRunBadge(status, conclusion);
+
+        let pct = 20;
+        if (status === "in_progress") pct = 50;
+        if (conclusion === "success" || conclusion === "failure" || conclusion === "cancelled") pct = 100;
+        els.progressBar.style.width = pct + "%";
+
+        const jobs = await apiJson(`/repos/${c.owner}/${c.repo}/actions/runs/${runId}/jobs`);
+        const steps = (jobs.jobs && jobs.jobs[0] && jobs.jobs[0].steps) || [];
+        if (steps.length !== lastStepCount) {
+          els.stepList.innerHTML = steps.map(s => {
+            const cls = s.conclusion === "success" ? "✅"
+                       : s.conclusion === "failure" ? "❌"
+                       : s.conclusion === "skipped" ? "⏭️"
+                       : s.status === "in_progress" ? "⏳"
+                       : "·";
+            return `<div class="small">${cls} ${escapeHtml(s.name)}</div>`;
+          }).join("");
+          lastStepCount = steps.length;
+        }
+        appendLog(`[poll ${new Date().toLocaleTimeString()}] status=${status} conclusion=${conclusion || "—"}`);
+
+        if (status === "completed") {
+          stopPolling();
+          await showResult(runId, conclusion);
+        }
+      } catch (e) {
+        appendLog(`[poll error] ${e.message}`);
+      }
+    }
+
+    // ---------- Result: direct release-asset download ----------
+    function renderResultView() {
+      if (!uiResultState) return;
+      const { runUrl, conclusion, assets, checkedAssets } = uiResultState;
+      if (conclusion === "success") {
+        setStatus(els.resultContent, t("resultSucceeded"), "ok");
+      } else {
+        setStatus(els.resultContent, t("resultFailed", { conclusion: escapeHtml(conclusion) }), "err");
+      }
+      els.resultContent.innerHTML += `<p class="small" style="margin-top:8px;">${escapeHtml(t("runOnGithubLabel"))} <a href="${runUrl}" target="_blank" rel="noopener">${runUrl}</a></p>`;
+      els.resultContent.innerHTML += `<p class="small" style="margin-top:8px;"><a href="${runUrl}" target="_blank" rel="noopener"><button class="secondary">${escapeHtml(t("openRunBtn"))}</button></a></p>`;
+      if (checkedAssets) {
+        if (!assets || assets.length === 0) {
+          els.resultContent.innerHTML += `<div class="status warn">${escapeHtml(t("noAssetsFound"))}</div>`;
+        } else {
+          renderAssets(assets);
+        }
+      }
+    }
+
+    async function showResult(runId, conclusion) {
+      const c = loadConn();
+      els.cardResult.style.display = "";
+      const runUrl = `https://github.com/${c.owner}/${c.repo}/actions/runs/${runId}`;
+      uiResultState = { runUrl, conclusion, assets: [], checkedAssets: false };
+      renderResultView();
+
+      try {
+        // For successful builds, the workflow creates a release with one of:
+        //   web-build-output-<run_id>             (Android APK)
+        //   web-build-output-<run_id>-linux      (Linux desktop tar.gz)
+        //   web-build-output-<run_id>-windows     (Windows desktop zip)
+        // Fetch each one that exists and aggregate all assets. Retry with
+        // backoff because the release might not exist immediately after
+        // the workflow's status flips to "completed" (race between the
+        // workflow-completion event and the release-create step).
+        if (conclusion === "success" && runId) {
+          // Try every possible tag suffix that might apply for the dispatched run(s).
+          const allRunIds = window._allRunIds || [runId];
+          const candidateTags = new Set();
+          for (const rid of allRunIds) {
+            candidateTags.add(`web-build-output-${rid}`);
+            candidateTags.add(`web-build-output-${rid}-linux`);
+            candidateTags.add(`web-build-output-${rid}-windows`);
+          }
+          const maxAttempts = 10;
+          const retryDelayMs = 3000;
+          let collectedAssets = [];
+          for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+            collectedAssets = [];
+            for (const tag of candidateTags) {
+              try {
+                const release = await apiJson(`/repos/${c.owner}/${c.repo}/releases/tags/${tag}`);
+                for (const a of (release.assets || [])) {
+                  // Only keep APK / AAB / tar.gz / zip assets.
+                  const name = (a.name || "").toLowerCase();
+                  if (name.endsWith(".apk") || name.endsWith(".aab") ||
+                      name.endsWith(".tar.gz") || name.endsWith(".zip")) {
+                    collectedAssets.push({ ...a, releaseTag: tag, releaseUrl: release.html_url });
+                  }
+                }
+              } catch (e) {
+                // 404 = release doesn't exist (yet or never). Other errors log.
+                if (e.status && e.status !== 404) {
+                  appendLog(`[release fetch] ${tag}: ${e.message}`);
+                }
+              }
+            }
+            if (collectedAssets.length > 0) {
+              break; // got at least one asset
+            }
+            if (attempt < maxAttempts) {
+              appendLog(`  ⏳ No release assets yet, retrying in ${retryDelayMs / 1000}s… (attempt ${attempt + 1}/${maxAttempts})`);
+              await sleep(retryDelayMs);
+            }
+          }
+          uiResultState = { runUrl, conclusion, assets: collectedAssets, checkedAssets: true };
+          if (collectedAssets.length === 0) {
+            appendLog(`[result] no assets found in any release`);
+          } else {
+            appendLog(`  ✓ Found ${collectedAssets.length} asset(s): ${collectedAssets.map(a => a.name).join(", ")}`);
+          }
+          renderResultView();
+        }
+      } finally {
+        els.btnBuild.disabled = false;
+      }
+    }
+
+    function renderAssets(assets) {
+      // Pick primary: prefer .apk (Android) > .tar.gz (Linux) > .zip (Windows).
+      // Within .apk, prefer release over debug.
+      const apkOnly = assets.filter(a => a.name.toLowerCase().endsWith(".apk"));
+      const tarGz = assets.filter(a => a.name.toLowerCase().endsWith(".tar.gz"));
+      const zips = assets.filter(a => a.name.toLowerCase().endsWith(".zip") && !a.name.toLowerCase().endsWith(".apk"));
+      // Pick a primary from whichever group is most relevant (APK first if any).
+      let primary;
+      if (apkOnly.length) {
+        const releasePool = apkOnly.filter(a => /release/i.test(a.name));
+        primary = releasePool[0] || apkOnly[0];
+      } else if (tarGz.length) {
+        primary = tarGz[0];
+      } else if (zips.length) {
+        primary = zips[0];
+      } else {
+        primary = assets[0];
+      }
+
+      let html = `<h3 style="margin-top:20px;">${escapeHtml(t("yourBinariesTitle"))}</h3>`;
+      html += `
+        <div class="download-row" style="border-color: var(--accent); background: linear-gradient(135deg, rgba(255,122,0,0.08) 0%, rgba(255,180,84,0.04) 100%);">
+          <div class="info">
+            <div class="name">⭐ ${escapeHtml(primary.name)}</div>
+            <div class="meta">${formatBytes(primary.size)} · ${escapeHtml(t("metaPrimary"))} · ${escapeHtml(t("metaRelease", { tag: primary.releaseTag }))}</div>
+          </div>
+          <a href="${primary.browser_download_url}" download="${escapeAttr(primary.name)}"><button class="primary-cta">${escapeHtml(t("downloadBtn"))}</button></a>
+        </div>
+      `;
+      if (assets.length > 1) {
+        html += `<div class="small" style="margin-top:14px; margin-bottom:6px;">${escapeHtml(t("allProducedFiles", { count: assets.length }))}</div>`;
+        for (const a of assets) {
+          if (a === primary) continue;
+          const name = a.name.toLowerCase();
+          let kind = t("kindBinary");
+          if (name.endsWith(".apk")) kind = t("kindApk");
+          else if (name.endsWith(".aab")) kind = t("kindAab");
+          else if (name.endsWith(".tar.gz")) kind = t("kindLinux");
+          else if (name.endsWith(".zip")) kind = t("kindWindows");
+          html += `
+            <div class="download-row">
+              <div class="info">
+                <div class="name">${escapeHtml(a.name)}</div>
+                <div class="meta">${formatBytes(a.size)} · ${escapeHtml(kind)} · ${escapeHtml(t("metaRelease", { tag: a.releaseTag }))}</div>
+              </div>
+              <a href="${a.browser_download_url}" download="${escapeAttr(a.name)}"><button class="secondary">${escapeHtml(t("downloadBtn"))}</button></a>
+            </div>
+          `;
+        }
+      }
+      els.resultContent.innerHTML += html;
+    }
+
+    // ---------- Utilities ----------
+    function appendLog(line) {
+      uiHasLogContent = true;
+      els.liveLog.textContent += "\n" + line;
+      els.liveLog.scrollTop = els.liveLog.scrollHeight;
+    }
+    function escapeHtml(s) {
+      return String(s == null ? "" : s)
+        .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+    }
+    function escapeAttr(s) {
+      return String(s == null ? "" : s)
+        .replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+    }
+    function formatBytes(n) {
+      if (!n) return "0 B";
+      const u = ["B", "KB", "MB", "GB"];
+      let i = 0;
+      while (n >= 1024 && i < u.length - 1) { n /= 1024; i++; }
+      return `${n.toFixed(1)} ${u[i]}`;
+    }
+    function formatDuration(sec) {
+      const m = Math.floor(sec / 60); const s = sec % 60;
+      return `${m}:${s.toString().padStart(2, "0")}`;
+    }
+    function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+    // ---------- Init ----------
+    if (els.langSelect) {
+      els.langSelect.addEventListener("change", (e) => {
+        applyLanguage(e.target.value);
+      });
+    }
+    applyLanguage(getLang());
+    restoreConn();
+  </script>
+</body>
+</html>
